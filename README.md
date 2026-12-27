@@ -40,6 +40,12 @@ npm test
 paseo plugin install /path/to/paseo-custom-title
 ```
 
+## Releasing
+
+1. Bump `version` in `package.json` and `package-lock.json`, verify `npm run typecheck` and `npm test`, and push to `main`.
+2. Tag `main` (`git tag -a v<version> -m "Custom Title v<version>" && git push origin v<version>`) and publish a GitHub Release.
+3. Git listings in `getpaseo/plugins` do not update automatically: submit the new tag via the "Submit a plugin" issue form in `getpaseo/plugins` (title `Update Custom Title to v<version>`, source `https://github.com/NightWatcher314/paseo-custom-title/tree/v<version>`).
+
 ## License
 
 MIT
