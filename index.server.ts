@@ -1,3 +1,4 @@
+import { lookupManagedWorkspace } from "./server/projectless";
 import type { PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin/server";
 import {
   suggestChatTitle,
@@ -350,7 +351,7 @@ export default function contribute(server: PluginServerContext) {
   }): Promise<{ title: string | null; provider: string | null; error: string | null }> {
     const { paseo, workspaceId, agentId, hint, restoreTitleOnError } = options;
     const wsRef = paseo.workspaces.ref(workspaceId);
-    const workspace = await wsRef.refresh().catch(() => null);
+    const workspace = await wsRef.refresh() ?? await lookupManagedWorkspace(workspaceId);
     if (!workspace) {
       return { title: null, provider: null, error: "Workspace not found." };
     }
