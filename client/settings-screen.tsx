@@ -152,7 +152,7 @@ function SettingsControls({
     if (ok) {
       setSavedNotice(t("savedNotice"));
     }
-  }, [promptDraft, maxLenDraft, settings, draftRevision]);
+  }, [promptDraft, maxLenDraft, settings, draftRevision, t]);
 
   const handleResetDefaults = useCallback(async () => {
     setLocalError(null);
@@ -170,7 +170,7 @@ function SettingsControls({
       setMaxLenDraft(String(DEFAULT_MAX_LENGTH));
       setSavedNotice(t("resetNotice"));
     }
-  }, [settings]);
+  }, [settings, t]);
 
   const dirty =
     promptDraft.trim() !== settings.values.promptInstructions ||

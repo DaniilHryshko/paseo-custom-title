@@ -167,7 +167,10 @@ export async function resolveMetadataModels(
 ): Promise<MetadataModelResolution> {
   const [{ config }, snapshotResult] = await Promise.all([
     paseo.config.get(),
-    paseo.providers.snapshot(cwd ? { cwd } : undefined).catch(async () => {
+    paseo.providers.snapshot(cwd ? { cwd } : undefined).then(snapshot => {
+      if (snapshot.entries.some(entry => entry.enabled && entry.models?.length)) return snapshot;
+      return paseo.providers.waitForReady({ timeoutMs: 10_000, ...(cwd ? { cwd } : {}) }).catch(() => snapshot);
+    }, () => {
       return paseo.providers.waitForReady({ timeoutMs: 10_000, ...(cwd ? { cwd } : {}) });
     }),
   ]);

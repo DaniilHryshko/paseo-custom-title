@@ -2,11 +2,11 @@ import { defineSettings } from "@getpaseo/plugin";
 import { z } from "zod";
 
 export const DEFAULT_TITLE_INSTRUCTIONS = [
-  "Format: `<subject>：<current action>` in the user's language, 8–16 CJK characters (or 3–7 English words) in total.",
-  "Subject = the specific project, tool, or component as the user names it; the part after the colon = the concrete thing being done or asked now.",
-  "Preserve Issue/PR numbers and key identifiers.",
-  "Good: `Headscale：DERP 证书到期检查` · `auth 模块：修复 token 刷新 #42` · `CI runner：容器 DNS 解析失败` · `Outline：升级到 0.80`",
-  "Bad: `讨论插件功能` (vague) · `关于 Paseo 标题生成提示词的改进建议与多方案测试` (too long) · `用户询问配置问题` (narrates the chat instead of naming the work)",
+  "Пиши на языке сообщений пользователя. Определи его по исходному тексту, а не по языку инструкции или примеров.",
+  "Назови конкретный проект или объект и текущее действие. Используй 3–7 слов для русского и английского или 8–16 иероглифов.",
+  "Сохрани номера задач и PR, имена инструментов и ключевые идентификаторы.",
+  "Примеры удачных названий — «Проверка сертификата DERP в Headscale», «Ремонт авторизации #42», «Fix CI runner DNS».",
+  "Избегай общих фраз вроде «Обсуждение проекта».",
 ].join("\n");
 
 /** Previous default; settings saved with it unchanged migrate to the current default. */
