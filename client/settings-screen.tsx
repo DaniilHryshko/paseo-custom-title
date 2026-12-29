@@ -1,3 +1,5 @@
+import { strings } from "./strings";
+import { useTranslation } from "@getpaseo/plugin/client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import {
@@ -36,6 +38,7 @@ function SettingsControls({
   settings: ReadySettings;
   theme: PluginSurfaceProps["theme"];
 }) {
+  const { t } = useTranslation(strings);
   const callModelStatus = useRpc(modelStatusRpc);
   const [promptDraft, setPromptDraft] = useState(settings.values.promptInstructions);
   const [maxLenDraft, setMaxLenDraft] = useState(String(settings.values.maxLength));
@@ -44,7 +47,7 @@ function SettingsControls({
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [modelStatus, setModelStatus] = useState<ModelStatusView>({
     loading: true,
-    summary: "Reading Paseo Metadata Generation configuration...",
+    summary: t("reading"),
     error: null,
   });
 
@@ -59,29 +62,29 @@ function SettingsControls({
   const loadModelStatus = useCallback(async () => {
     setModelStatus({
       loading: true,
-      summary: "Reading Paseo Metadata Generation configuration...",
+      summary: t("reading"),
       error: null,
     });
     try {
       const res = await callModelStatus({});
       if (res.error) {
-        setModelStatus({ loading: false, summary: "Unavailable", error: res.error });
+        setModelStatus({ loading: false, summary: t("unavailable"), error: res.error });
         return;
       }
-      const modeLabel = res.mode === "manual" ? "Manual" : "Automatic";
+      const modeLabel = res.mode === "manual" ? t("manual") : t("automatic");
       const first = res.candidates[0];
       const summary = first
         ? `${modeLabel} · ${first.provider}/${first.model}${first.thinkingOptionId ? ` (${first.thinkingOptionId})` : ""}`
-        : `${modeLabel} · No enabled provider/model found`;
+        : `${modeLabel} · ${t("missing")}`;
       setModelStatus({ loading: false, summary, error: null });
     } catch (error) {
       setModelStatus({
         loading: false,
-        summary: "Unavailable",
+        summary: t("unavailable"),
         error: error instanceof Error ? error.message : String(error),
       });
     }
-  }, [callModelStatus]);
+  }, [callModelStatus, t]);
 
   useEffect(() => {
     void loadModelStatus();
@@ -128,13 +131,13 @@ function SettingsControls({
 
     const trimmedPrompt = promptDraft.trim();
     if (!trimmedPrompt) {
-      setLocalError("Custom title instructions cannot be empty.");
+      setLocalError(t("emptyError"));
       return;
     }
 
     const parsedMax = Number.parseInt(maxLenDraft.trim(), 10);
     if (!Number.isFinite(parsedMax) || parsedMax < 8 || parsedMax > 80) {
-      setLocalError("Max length must be an integer between 8 and 80.");
+      setLocalError(t("lengthError"));
       return;
     }
 
@@ -147,7 +150,7 @@ function SettingsControls({
       draftRevision,
     );
     if (ok) {
-      setSavedNotice("Saved and active immediately.");
+      setSavedNotice(t("savedNotice"));
     }
   }, [promptDraft, maxLenDraft, settings, draftRevision]);
 
@@ -165,7 +168,7 @@ function SettingsControls({
     if (ok) {
       setPromptDraft(DEFAULT_TITLE_INSTRUCTIONS);
       setMaxLenDraft(String(DEFAULT_MAX_LENGTH));
-      setSavedNotice("Restored default instructions.");
+      setSavedNotice(t("resetNotice"));
     }
   }, [settings]);
 
@@ -175,57 +178,57 @@ function SettingsControls({
 
   return (
     <View>
-      <SettingsSection title="Model (from Paseo Metadata Generation)">
+      <SettingsSection title={t("model")}>
         <SettingsCard>
           <SettingsRow
-            label="Active model"
-            hint="Reuses the model configured under Settings > Host > Metadata. No separate API key needed."
+            label={t("active")}
+            hint={t("modelHint")}
             error={modelStatus.error ?? undefined}
           >
             <Text style={styles.text}>{modelStatus.summary}</Text>
           </SettingsRow>
           <SettingsAction
-            label="Refresh model status"
-            actionLabel={modelStatus.loading ? "Refreshing..." : "Refresh"}
+            label={t("refreshStatus")}
+            actionLabel={modelStatus.loading ? t("refreshing") : t("refresh")}
             disabled={modelStatus.loading}
             onPress={() => void loadModelStatus()}
           />
         </SettingsCard>
       </SettingsSection>
 
-      <SettingsSection title="Behavior">
+      <SettingsSection title={t("behavior")}>
         <SettingsCard>
           <SettingsSwitch
-            label="Enable custom workspace titles"
-            hint="Automatically generate sidebar titles using the prompt below for all workspaces, including non-Git directories."
+            label={t("enable")}
+            hint={t("enableHint")}
             value={settings.values.enabled}
             disabled={settings.saving}
             onValueChange={(v) => saveBoolean("enabled", v)}
           />
           <SettingsSwitch
-            label="Respect repository paseo.json"
-            hint="When a Git repository defines metadataGeneration.title.instructions in paseo.json, defer to that repository configuration."
+            label={t("respect")}
+            hint={t("respectHint")}
             value={settings.values.respectRepoPaseoJson}
             disabled={settings.saving}
             onValueChange={(v) => saveBoolean("respectRepoPaseoJson", v)}
           />
           <SettingsSwitch
-            label="Auto-title empty workspaces"
-            hint="When an empty workspace receives its first message later, generate a title after the first turn completes."
+            label={t("empty")}
+            hint={t("emptyHint")}
             value={settings.values.autoNameEmptyWorkspace}
             disabled={settings.saving}
             onValueChange={(v) => saveBoolean("autoNameEmptyWorkspace", v)}
           />
           <SettingsSwitch
-            label="Retitle from recent messages"
-            hint="When regenerating a title (/retitle, /ai, Command Center), title the latest user messages and use the first message only as background. Turn off to title from the start of the conversation."
+            label={t("recent")}
+            hint={t("recentHint")}
             value={settings.values.retitleFocusRecent}
             disabled={settings.saving}
             onValueChange={(v) => saveBoolean("retitleFocusRecent", v)}
           />
           <SettingsSwitch
-            label="Rename the agent Tab too"
-            hint="When a workspace has exactly one agent, give its Tab the same generated title. Workspaces with several agents keep their Tab titles."
+            label={t("mirror")}
+            hint={t("mirrorHint")}
             value={settings.values.renameAgentTab}
             disabled={settings.saving}
             onValueChange={(v) => saveBoolean("renameAgentTab", v)}
@@ -233,11 +236,11 @@ function SettingsControls({
         </SettingsCard>
       </SettingsSection>
 
-      <SettingsSection title="Custom Prompt">
+      <SettingsSection title={t("prompt")}>
         <SettingsCard>
           <SettingsRow
-            label="Title style instructions"
-            hint="Replaces the style guidance only; safety rules (no tools, JSON-only output) remain enforced."
+            label={t("style")}
+            hint={t("styleHint")}
             error={localError ?? settings.saveError ?? undefined}
           >
             <TextInput
@@ -256,7 +259,7 @@ function SettingsControls({
           </SettingsRow>
           <SettingsInput
             key={`maxLen-${settings.revision}`}
-            label="Max title length (8-80)"
+            label={t("length")}
             initialValue={maxLenDraft}
             onChangeText={(text) => {
               setMaxLenDraft(text);
@@ -265,14 +268,14 @@ function SettingsControls({
             disabled={settings.saving}
           />
           <SettingsAction
-            label="Save prompt and length"
-            actionLabel={settings.saving ? "Saving..." : dirty ? "Save changes" : "Saved"}
+            label={t("savePrompt")}
+            actionLabel={settings.saving ? t("saving") : dirty ? t("save") : t("saved")}
             disabled={settings.saving || !dirty}
             onPress={() => void handleSavePrompt()}
           />
           <SettingsAction
-            label="Reset prompt to defaults"
-            actionLabel="Reset"
+            label={t("resetPrompt")}
+            actionLabel={t("reset")}
             disabled={settings.saving}
             onPress={() => void handleResetDefaults()}
           />
@@ -283,25 +286,26 @@ function SettingsControls({
 }
 
 export function CustomTitleSettings({ theme }: PluginSurfaceProps) {
+  const { t } = useTranslation(strings);
   const settings = useSettings(titleSettings);
   const textStyle = useMemo(() => ({ color: theme.colors.foreground }), [theme]);
 
   if (settings.status === "loading") {
-    return <Text style={textStyle}>Loading settings...</Text>;
+    return <Text style={textStyle}>{t("loading")}</Text>;
   }
 
   if (settings.status !== "ready") {
     return (
-      <SettingsSection title="Custom Title">
+      <SettingsSection title={t("name")}>
         <SettingsCard>
-          <SettingsRow label="Failed to load settings" error={settings.error}>
-            <Text style={textStyle}>Reload or reset plugin settings to recover.</Text>
+          <SettingsRow label={t("failed")} error={settings.error}>
+            <Text style={textStyle}>{t("recover")}</Text>
           </SettingsRow>
-          <SettingsAction label="Retry" actionLabel="Reload" onPress={() => void settings.reload()} />
+          <SettingsAction label={t("retry")} actionLabel={t("reload")} onPress={() => void settings.reload()} />
           {settings.status === "invalid" ? (
             <SettingsAction
-              label="Restore defaults"
-              actionLabel="Reset"
+              label={t("defaults")}
+              actionLabel={t("resetAgain")}
               onPress={() => void settings.reset()}
             />
           ) : null}

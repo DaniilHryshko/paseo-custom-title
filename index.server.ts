@@ -1,5 +1,6 @@
 import type { PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin/server";
 import {
+  suggestChatTitle,
   modelStatusRpc,
   RETITLE_REQUEST_META_KEY,
   retitleWorkspaceRpc,
@@ -583,7 +584,7 @@ export default function contribute(server: PluginServerContext) {
     }
 
     const targetCwd =
-      request.source.kind === "directory" ? request.source.path : (request.source.cwd ?? "");
+      request.source.kind === "directory" ? request.source.path : request.source.kind === "worktree" ? (request.source.cwd ?? "") : "";
 
     if (cfg.respectRepoPaseoJson && targetCwd && (await hasRepoTitleInstructions(targetCwd))) {
       return request;
@@ -704,6 +705,20 @@ export default function contribute(server: PluginServerContext) {
     }).catch((error) => {
       console.error("[paseo-custom-title] agent.turn.after error:", error);
     });
+  });
+
+  server.handle(suggestChatTitle, async ({ agentId, workspaceId }, { paseo }) => {
+    const current = await paseo.agents.ref(agentId).refresh();
+    const agent = current?.agent;
+    if (!agent || agent.workspaceId !== workspaceId || agent.archivedAt || agent.metadata?.[INTERNAL_META_KEY]) {
+      return { title: null, error: "Chat unavailable" };
+    }
+    const settings = await readCurrentSettings();
+    const read = settings.retitleFocusRecent ? readRecentFocusSourceFromAgent : readUserPromptFromAgent;
+    const sourceText = await read(paseo, agentId);
+    if (!sourceText) return { title: null, error: "No conversation in this chat" };
+    const { title, error } = await generateCustomTitle({ paseo, cwd: agent.cwd, sourceText, settings, hint: null });
+    return { title, error };
   });
 
   server.handle(retitleWorkspaceRpc, async (input, { paseo }) => {

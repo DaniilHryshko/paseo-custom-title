@@ -18,6 +18,13 @@ export const retitleWorkspaceRpc = defineRpc({
   }),
 });
 
+// Separate method: older plugins must never interpret a chat request as a workspace rename.
+export const suggestChatTitle = defineRpc({
+  name: "custom-title.suggest-chat",
+  input: z.object({ workspaceId: z.string().min(1), agentId: z.string().min(1) }),
+  output: z.object({ title: z.string().nullable(), error: z.string().nullable() }),
+});
+
 export const modelStatusRpc = defineRpc({
   name: "custom-title.model-status",
   input: z.object({
