@@ -33,3 +33,22 @@ export async function lookupManagedWorkspace(id: string) {
     return null;
   }
 }
+
+// The plugin SDK also returns null for agent.refresh() in these workspaces.
+// Check the exact local record before reading a timeline. Never search other chats.
+export async function managedChat(workspaceId: string, agentId: string) {
+  if (!/^[a-zA-Z0-9_-]+$/.test(agentId)) return null;
+  const ws = await lookupManagedWorkspace(workspaceId);
+  if (!ws) return null;
+  const home = process.env.PASEO_HOME || join(homedir(), ".paseo");
+  const folder = ws.workspaceDirectory.replace(/[:]/g, "").replace(/[\\/]/g, "-");
+  try {
+    const raw = await readFile(join(home, "agents", folder, agentId + ".json"), "utf8");
+    const row = JSON.parse(raw);
+    if (row.id !== agentId || row.workspaceId !== workspaceId || row.cwd !== ws.workspaceDirectory ||
+        row.background || row.archivedAt || row.metadata?.["paseo-custom-title.internal"]) return null;
+    return { cwd: ws.workspaceDirectory };
+  } catch {
+    return null;
+  }
+}

@@ -1,4 +1,4 @@
-import { lookupManagedWorkspace } from "./server/projectless";
+import { lookupManagedWorkspace, managedChat } from "./server/projectless";
 import type { PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin/server";
 import {
   suggestChatTitle,
@@ -711,14 +711,17 @@ export default function contribute(server: PluginServerContext) {
   server.handle(suggestChatTitle, async ({ agentId, workspaceId }, { paseo }) => {
     const current = await paseo.agents.ref(agentId).refresh();
     const agent = current?.agent;
-    if (!agent || agent.workspaceId !== workspaceId || agent.archivedAt || agent.metadata?.[INTERNAL_META_KEY]) {
+    const chat = agent
+      ? (agent.workspaceId === workspaceId && !agent.archivedAt && !agent.metadata?.[INTERNAL_META_KEY] ? agent : null)
+      : await managedChat(workspaceId, agentId);
+    if (!chat) {
       return { title: null, error: "Chat unavailable" };
     }
     const settings = await readCurrentSettings();
     const read = settings.retitleFocusRecent ? readRecentFocusSourceFromAgent : readUserPromptFromAgent;
     const sourceText = await read(paseo, agentId);
     if (!sourceText) return { title: null, error: "No conversation in this chat" };
-    const { title, error } = await generateCustomTitle({ paseo, cwd: agent.cwd, sourceText, settings, hint: null });
+    const { title, error } = await generateCustomTitle({ paseo, cwd: chat.cwd, sourceText, settings, hint: null });
     return { title, error };
   });
 
