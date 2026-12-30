@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { z } from "zod";
@@ -24,8 +24,44 @@ export function managedWorkspace(records: unknown, id: string) {
   return { id, workspaceDirectory: cwd, title, name: displayName };
 }
 
+// Paseo 0.23 stores the registry and chat records in SQLite.
+async function lookupSqliteWorkspace(home: string, workspaceId: string, agentId?: string) {
+  try {
+    await access(join(home, "paseo.db"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    return null;
+  }
+
+  try {
+    const { DatabaseSync } = await import("node:sqlite");
+    const db = new DatabaseSync(join(home, "paseo.db"), { readOnly: true });
+    try {
+      const row = db.prepare(`
+        SELECT w.record_json AS record
+        FROM workspaces w
+        WHERE w.workspace_id = ? AND w.project_id IS NULL
+          AND w.archived_at IS NULL AND w.background = 0
+          AND (? IS NULL OR EXISTS (
+            SELECT 1 FROM agents a
+            WHERE a.id = ? AND a.workspace_id = w.workspace_id
+              AND a.archived_at IS NULL AND a.background = 0 AND a.internal = 0
+              AND a.cwd = json_extract(w.record_json, '$.cwd')
+          ))
+      `).get(workspaceId, agentId ?? null, agentId ?? null);
+      return typeof row?.record === "string" ? managedWorkspace([JSON.parse(row.record)], workspaceId) : null;
+    } finally {
+      db.close();
+    }
+  } catch {
+    return null;
+  }
+}
+
 export async function lookupManagedWorkspace(id: string) {
   const home = process.env.PASEO_HOME || join(homedir(), ".paseo");
+  const workspace = await lookupSqliteWorkspace(home, id);
+  if (workspace !== undefined) return workspace;
   try {
     const raw = await readFile(join(home, "projects", "workspaces.v2.json"), "utf8");
     return managedWorkspace(JSON.parse(raw), id);
@@ -38,9 +74,11 @@ export async function lookupManagedWorkspace(id: string) {
 // Check the exact local record before reading a timeline. Never search other chats.
 export async function managedChat(workspaceId: string, agentId: string) {
   if (!/^[a-zA-Z0-9_-]+$/.test(agentId)) return null;
+  const home = process.env.PASEO_HOME || join(homedir(), ".paseo");
+  const workspace = await lookupSqliteWorkspace(home, workspaceId, agentId);
+  if (workspace !== undefined) return workspace ? { cwd: workspace.workspaceDirectory } : null;
   const ws = await lookupManagedWorkspace(workspaceId);
   if (!ws) return null;
-  const home = process.env.PASEO_HOME || join(homedir(), ".paseo");
   const folder = ws.workspaceDirectory.replace(/[:]/g, "").replace(/[\\/]/g, "-");
   try {
     const raw = await readFile(join(home, "agents", folder, agentId + ".json"), "utf8");
