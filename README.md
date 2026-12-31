@@ -1,3 +1,5 @@
+**English** · [Русский](README.ru.md)
+
 # paseo-custom-title
 
 A Paseo plugin that lets you customize workspace title prompts globally across all workspaces (including non-Git directories), reusing the model configured in Paseo's **Settings > Host > Metadata**.
